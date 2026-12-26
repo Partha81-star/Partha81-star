@@ -16,7 +16,7 @@
 <!-- Keep this contribution animation: it is part of the profile identity.
      It is redrawn daily by .github/workflows/snake.yml -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Partha81-star/Partha81-star/output/neural-snake.svg" width="100%" alt="A neural-network snake eating a 3D chart of my GitHub contributions" />
+  <img src="https://raw.githubusercontent.com/Partha81-star/Partha81-star/output/neural-snake.svg" width="100%" alt="A neural-network snake clearing my GitHub contribution grid row by row" />
 </div>
 
 <div align="center">

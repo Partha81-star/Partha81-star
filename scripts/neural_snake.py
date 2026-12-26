@@ -1,4 +1,7 @@
-"""Draws the neural snake: a 3D contribution grid that a chain of neurons eats.
+"""Draws the neural snake: a front view of the contribution grid, cleared row by row.
+
+The snake runs left to right along the first row, right to left along the
+second, and so on. Every day it passes disappears from the grid.
 
 In GitHub Actions (GITHUB_TOKEN set) the data comes from the GraphQL API.
 Without a token it reads the public contribution calendar page.
@@ -10,19 +13,20 @@ import json
 import os
 import re
 import urllib.request
-from datetime import date
-from math import sqrt
+from datetime import date, timedelta
 from pathlib import Path
 
-from engine3d import (AMBER, CYAN, INK, LINE, MONO, MUTED, VIOLET, VOID, floor, mix, n,
-                      solid, stars, svg, text)
+from engine3d import CYAN, INK, MONO, MUTED, VOID, mix, n, svg, text
 
-W, H = 900, 470
-COL, ROW = (14.6, 1.5), (-7.4, 12.6)   # screen vectors for one week and one weekday
-ORIGIN = (86, 196)
-DUR = 48.0                              # seconds for the snake to cross the whole year
-BODY_CELLS = 22
-COLORS = {0: "#171C48", 1: "#4C3FC4", 2: VIOLET, 3: CYAN, 4: AMBER}
+W = 900
+LEFT, TOP = 58, 114              # top-left corner of the grid
+PITCH, CELL = 15.4, 12.4         # distance between days, and size of one day
+DUR = 50.0                       # seconds for one full loop
+TRAVEL = 0.94                    # share of the loop spent crossing the grid
+REGROW = (0.955, 0.985)          # when the cleared days fade back in
+NODES = 11                       # snake length: one neuron per day, plus the head
+EMPTY = "#1A1F4A"
+LEVELS = {1: "#4C41B4", 2: "#6754DE", 3: "#8B74FF", 4: "#C6B8FF"}
 
 
 # ---------- data ----------
@@ -58,21 +62,25 @@ def from_page(user):
 
 
 # ---------- drawing ----------
-def at(c, r, z=0.0):
-    return (ORIGIN[0] + c * COL[0] + r * ROW[0], ORIGIN[1] + c * COL[1] + r * ROW[1] - z)
+def square(x, y, fill=None, inner=""):
+    paint = f' fill="{fill}"' if fill else ""
+    head = f'<rect x="{n(x)}" y="{n(y)}" width="{CELL}" height="{CELL}" rx="3"{paint}'
+    return f"{head}>{inner}</rect>" if inner else f"{head}/>"
 
 
-def path(points, close=False):
-    return "M" + "L".join(f"{n(x)} {n(y)}" for x, y in points) + ("Z" if close else "")
-
-
-def bar(c, r, height, color):
-    s = 0.84
-    a, b, cc, d = (at(c, r, height), at(c + s, r, height), at(c + s, r + s, height), at(c, r + s, height))
-    low = lambda p: (p[0], p[1] + height)
-    return (f'<path d="{path([d, cc, low(cc), low(d)], True)}" fill="{mix(VOID, color, .55)}"/>'
-            f'<path d="{path([b, cc, low(cc), low(b)], True)}" fill="{mix(VOID, color, .34)}"/>'
-            f'<path d="{path([a, b, cc, d], True)}" fill="{color}" stroke="{mix(color, INK, .4)}" stroke-width=".6"/>')
+def month_labels(first_sunday, cols):
+    starts, previous = [], None
+    for c in range(cols):
+        day = first_sunday + timedelta(weeks=c)
+        if day.month != previous:
+            starts.append((c, day.strftime("%b")))
+            previous = day.month
+    out = []
+    for i, (c, name) in enumerate(starts):
+        following = starts[i + 1][0] if i + 1 < len(starts) else cols
+        if following - c >= 3:       # skip a month too narrow to hold its own name
+            out.append(text(LEFT + c * PITCH, TOP - 10, name, 11.5, MUTED))
+    return "".join(out)
 
 
 def render(days):
@@ -83,131 +91,115 @@ def render(days):
     grid = {}
     for day, count, level in days:
         i = (date.fromisoformat(day) - first).days + offset
-        grid[(i // 7, i % 7)] = (count, level, day)
+        grid[(i // 7, i % 7)] = (count, level)
     cols = max(c for c, _ in grid) + 1
-    total = sum(v[0] for v in grid.values())
-    counts = sorted(v[0] for v in grid.values() if v[0])
-    cap = counts[int(len(counts) * 0.95)] if counts else 1
+    total = sum(count for count, _ in grid.values())
 
-    # serpentine route along the weekday rows, so the body stretches out like a snake
-    route = [(c, r) for r in range(7) for c in (range(cols) if r % 2 == 0 else range(cols - 1, -1, -1))]
-    pts = [at(c + .42, r + .42, 9) for c, r in route]
-    lengths = [0.0]
-    for p, q in zip(pts, pts[1:]):
-        lengths.append(lengths[-1] + sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2))
-    length = lengths[-1]
-    arrive = {cell: lengths[i] / length for i, cell in enumerate(route)}
-    trail = path(pts)
+    width = cols * PITCH - (PITCH - CELL)
+    height = 7 * PITCH - (PITCH - CELL)
+    right, bottom = LEFT + width, TOP + height
+    foot = bottom + 24
 
-    b = [stars(W, 170, 55, 31), '<ellipse cx="450" cy="265" rx="440" ry="200" fill="url(#halo)"/>',
-         floor(W, 340, H, speed=5),
-         solid("ico", 545, 70, 27, VIOLET, 19, opacity=.9), solid("cube", 45, 392, 18, CYAN, 13, opacity=.8),
-         solid("octa", 862, 160, 15, AMBER, 9, opacity=.85),
-         text(34, 52, "The neural snake", 30, INK, 800),
-         text(34, 80, f"Training on my {total:,} GitHub contributions from the last year.", 16, MUTED),
-         text(34, 103, "Each block is a day. Taller means more commits.", 14, MUTED)]
+    def left_of(c):
+        return LEFT + c * PITCH
 
-    # floor tiles, then data blocks from back to front
+    def top_of(r):
+        return TOP + r * PITCH
+
+    # the route: along each row, one step down, then back the other way
+    half = CELL / 2
+    span = (cols - 1) * PITCH
+    body = NODES * PITCH
+    lead, tail = 2 * PITCH, body + 2 * PITCH      # off-grid run-in and run-out
+    route = f"M{n(left_of(0) + half - lead)} {n(top_of(0) + half)}"
     for r in range(7):
-        for c in range(cols):
-            if (c, r) in grid:
-                b.append(f'<path d="{path([at(c, r), at(c + .84, r), at(c + .84, r + .84), at(c, r + .84)], True)}" '
-                         f'fill="{COLORS[0]}" fill-opacity=".85"/>')
-    rings = []
-    for r in range(7):
-        for c in range(cols):
-            count, level, _ = grid.get((c, r), (0, 0, ""))
-            if not count:
-                continue
-            height = 6 + 46 * sqrt(min(count, cap) / cap)
-            t = min(max(arrive[(c, r)], 0.03), 0.985)
-            b.append(f'<g>{bar(c, r, height, COLORS[max(level, 1)])}'
-                     f'<animate attributeName="opacity" dur="{n(DUR)}s" repeatCount="indefinite" '
-                     f'values="0;1;1;0;0" keyTimes="0;.02;{t:.4f};{t + .004:.4f};1"/></g>')
-            x, y = at(c + .42, r + .42, 9)
-            rings.append(f'<circle cx="{n(x)}" cy="{n(y)}" r="2" stroke="{COLORS[max(level, 1)]}" stroke-width="2" opacity="0">'
-                         f'<animate attributeName="r" dur="{n(DUR)}s" repeatCount="indefinite" values="2;2;17;17" '
-                         f'keyTimes="0;{t:.4f};{t + .012:.4f};1"/>'
-                         f'<animate attributeName="opacity" dur="{n(DUR)}s" repeatCount="indefinite" values="0;0;1;0;0" '
-                         f'keyTimes="0;{t:.4f};{t + .001:.4f};{t + .012:.4f};1"/></circle>')
+        if r:
+            route += f"V{n(top_of(r) + half)}"
+        end = left_of(cols - 1 if r % 2 == 0 else 0) + half
+        route += f"H{n(end + (tail if r == 6 else 0))}"
+    length = lead + 7 * span + 6 * PITCH + tail
 
-    # month names along the front edge
-    seen, last_x = set(), -99
-    for c in range(cols):
-        day = next((grid[(c, r)][2] for r in range(7) if (c, r) in grid), "")
-        month = day[:7]
-        if month and month not in seen:
-            seen.add(month)
-            x, y = at(c, 7.9)
-            if x - last_x > 40 and date.fromisoformat(day).day <= 7:
-                b.append(text(x, y + 6, date.fromisoformat(day).strftime("%b"), 12, MUTED))
-                last_x = x
-    b += rings
+    def arrival(c, r):
+        """When the head reaches a day, as a share of the loop."""
+        along = c if r % 2 == 0 else cols - 1 - c
+        return (lead + r * (span + PITCH) + along * PITCH) / length * TRAVEL
 
-    # the snake: a glowing spine plus neurons that follow the same route
-    body = length * BODY_CELLS / (len(route) - 1)
-    for width, color, op in ((22, VIOLET, .32), (11, VIOLET, 1), (3, CYAN, 1)):
-        b.append(f'<path d="{trail}" stroke="{color}" stroke-opacity="{op}" stroke-width="{width}" '
-                 f'stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="{n(body)} {n(length + body)}">'
-                 f'<animate attributeName="stroke-dashoffset" dur="{n(DUR)}s" repeatCount="indefinite" '
-                 f'values="{n(body)};{n(body - length)}"/></path>')
-    lag = DUR / (len(route) - 1)
+    timing = f'dur="{n(DUR)}s" repeatCount="indefinite"'
+    b = [text(28, 46, "The neural snake", 25, INK, 700),
+         text(28, 71, f"Training on my {total:,} GitHub contributions from the last year.", 14.5, MUTED),
+         text(right, 71, f"of {total:,} consumed", 13, MUTED, anchor="end"),
+         month_labels(first - timedelta(days=offset), cols)]
+    for r, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        b.append(text(LEFT - 10, top_of(r) + half + 4, name, 11, MUTED, anchor="end"))
 
-    def follow(behind, extra=""):
-        return (f'<animateMotion dur="{n(DUR)}s" begin="-{DUR - behind * lag:.3f}s" repeatCount="indefinite" '
-                f'path="{trail}"{extra}/>')
+    # a complete rectangle of empty days, with the active days on top
+    b.append(f'<g fill="{EMPTY}">' + "".join(square(left_of(c), top_of(r))
+                                             for c in range(cols) for r in range(7)) + "</g>")
+    eaten = []
+    for (c, r), (count, level) in sorted(grid.items()):
+        if not count:
+            continue
+        t = arrival(c, r)
+        eaten.append((t, count))
+        fade = (f'<animate attributeName="opacity" {timing} values="1;1;0;0;1;1" '
+                f'keyTimes="0;{t:.5f};{t + .002:.5f};{REGROW[0]};{REGROW[1]};1"/>')
+        b.append(square(left_of(c), top_of(r), LEVELS[max(level, 1)], fade))
 
-    for k in range(BODY_CELLS - 1, 0, -2):
-        radius = 9.5 - 5 * k / BODY_CELLS
-        color = mix(CYAN, VIOLET, k / BODY_CELLS)
-        b.append(f'<g><circle r="{n(radius)}" fill="{VOID}" stroke="{color}" stroke-width="2.5"/>'
-                 f'<circle r="{n(radius / 3)}" fill="{AMBER}" class="tw" style="animation-duration:1.2s;'
-                 f'animation-delay:-{n(k * .11)}s"/>{follow(k)}</g>')
-    head = (f'<path d="M6 0L44 -19V19Z" fill="{CYAN}" fill-opacity=".2"/>'
-            f'<circle r="15" fill="{CYAN}" fill-opacity=".25"/>'
-            f'<path d="M12 0L4 -10L-8 -7L-10 0L-8 7L4 10Z" fill="{mix(VOID, CYAN, .8)}" stroke="{INK}" stroke-width="1.5"/>'
-            f'<circle cx="4" cy="-4" r="2.4" fill="{VOID}"/><circle cx="4" cy="4" r="2.4" fill="{VOID}"/>')
-    b.append(f'<g><g transform="scale(1.4)">{head}</g>{follow(0, " rotate=" + chr(34) + "auto" + chr(34))}</g>')
-    b.append(f'<g><path d="M-24 -15V-24H-15M15 -24H24V-15M24 15V24H15M-15 24H-24V15" stroke="{AMBER}" stroke-width="1.6"/>'
-             f'{follow(0)}</g>')
+    # the snake: a thin link along the route, then one neuron per day behind the head
+    link = body - PITCH
+    snake = [f'<path d="{route}" stroke="{CYAN}" stroke-opacity=".55" stroke-width="4" stroke-linecap="round" '
+             f'stroke-linejoin="round" stroke-dasharray="{n(link)} {n(length + body)}">'
+             f'<animate attributeName="stroke-dashoffset" {timing} '
+             f'values="{n(link)};{n(link - length)};{n(link - length)}" keyTimes="0;{TRAVEL};1"/></path>']
 
-    # live read-out: how much is eaten, and the curve of what is left to learn
-    eaten, running = [], 0
-    for cell in route:
-        running += grid.get(cell, (0, 0, ""))[0]
-        eaten.append(running)
-    px, py, pw, ph = 640, 34, 226, 62
-    curve = [(px + pw * arrive[cell], py + ph * (eaten[i] / max(total, 1))) for i, cell in enumerate(route)]
-    curve_len = sum(sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2) for p, q in zip(curve, curve[1:]))
-    travelled, marks = 0.0, [0.0]
-    for p, q in zip(curve, curve[1:]):
-        travelled += sqrt((q[0] - p[0]) ** 2 + (q[1] - p[1]) ** 2)
-        marks.append(travelled)
-    step = max(1, len(route) // 60)
-    keys = [arrive[route[i]] for i in range(0, len(route), step)] + [1.0]
-    offsets = [curve_len - marks[i] for i in range(0, len(route), step)] + [0.0]
-    b.append(f'<path d="M{px} {py - 4}V{py + ph}H{px + pw}" stroke="{LINE}"/>'
-             f'<path d="{path(curve)}" stroke="{LINE}" stroke-width="2"/>'
-             f'<path d="{path(curve)}" stroke="{AMBER}" stroke-width="2.5" stroke-dasharray="{n(curve_len)}">'
-             f'<animate attributeName="stroke-dashoffset" dur="{n(DUR)}s" repeatCount="indefinite" '
-             f'values="{";".join(n(o) for o in offsets)}" keyTimes="{";".join(f"{k:.4f}" for k in keys)}"/></path>')
-    b.append(text(px, py + ph + 20, "data left to learn", 13, MUTED))
-    frames = 24
-    for f in range(frames):
-        lo, hi = f / frames, (f + 1) / frames
-        value = next((eaten[i] for i in range(len(route) - 1, -1, -1) if arrive[route[i]] <= lo), 0)
-        if f == frames - 1:
-            value = total
-        values, times = (("1;0;0", f"0;{hi:.4f};1") if f == 0 else
-                         (("0;1;1", f"0;{lo:.4f};1") if f == frames - 1 else
-                          ("0;1;0;0", f"0;{lo:.4f};{hi:.4f};1")))
-        b.append(f'<g opacity="0"><animate attributeName="opacity" calcMode="discrete" dur="{n(DUR)}s" '
-                 f'repeatCount="indefinite" values="{values}" keyTimes="{times}"/>'
-                 f'{text(px + pw, py + ph + 20, f"eaten {value:,} / {total:,}", 13, CYAN, 600, MONO, "end")}</g>')
+    def follow(behind, turn=False):
+        lag = behind * PITCH / length * TRAVEL * DUR
+        begin = f' begin="-{DUR - lag:.3f}s"' if behind else ""
+        return (f'<animateMotion {timing}{begin} calcMode="linear" keyPoints="0;1;1" '
+                f'keyTimes="0;{TRAVEL};1" path="{route}"' + (' rotate="auto"' if turn else "") + "/>")
 
-    return svg(W, H, "The neural snake",
-               f"A snake made of connected neurons eats a 3D chart of {total:,} GitHub contributions from the last year.",
-               "".join(b))
+    for k in range(NODES - 1, 0, -1):             # tail first, so nearer neurons sit on top
+        fade = k / (NODES - 1)
+        radius = 6.4 - 2.2 * fade
+        snake.append(f'<g><circle r="{n(radius)}" fill="{mix(CYAN, "#2A6FC4", fade)}" stroke="{VOID}" '
+                     f'stroke-width="1.5"/><circle r="{n(radius * .3)}" fill="{VOID}"/>{follow(k)}</g>')
+    snake.append(f'<g><circle r="13" fill="{CYAN}" fill-opacity=".16"/>'
+                 f'<rect x="-8" y="-8" width="17" height="16" rx="6.5" fill="{CYAN}" stroke="{VOID}" stroke-width="1.5"/>'
+                 f'<circle cx="3.5" cy="-3.2" r="2" fill="{VOID}"/><circle cx="3.5" cy="3.2" r="2" fill="{VOID}"/>'
+                 f'{follow(0, turn=True)}</g>')
+    b.append(f'<defs><clipPath id="lane"><rect x="{n(LEFT - 6)}" y="{n(TOP - 7)}" width="{n(width + 12)}" '
+             f'height="{n(height + 14)}"/></clipPath></defs><g clip-path="url(#lane)">{"".join(snake)}</g>')
+
+    # live count and progress bar, both stepping each time a day is eaten
+    steps, running = [(0.0, 0)], 0
+    for t, count in sorted(eaten):
+        running += count
+        steps.append((t, running))
+    for i, (start, value) in enumerate(steps):
+        stop = steps[i + 1][0] if i + 1 < len(steps) else REGROW[1]
+        values, keys = (("1;0;1", f"0;{stop:.5f};{REGROW[1]}") if i == 0 else
+                        ("0;1;0", f"0;{start:.5f};{stop:.5f}"))
+        b.append(f'<g opacity="0"><animate attributeName="opacity" calcMode="discrete" {timing} '
+                 f'values="{values}" keyTimes="{keys}"/>'
+                 f'{text(right, 49, f"{value:,}", 28, CYAN, 700, MONO, "end")}</g>')
+    bar = 420
+    widths = ";".join(n(bar * value / max(total, 1)) for _, value in steps)
+    times = ";".join(f"{t:.5f}" for t, _ in steps)
+    b.append(f'<rect x="{LEFT}" y="{n(foot - 2)}" width="{bar}" height="4" rx="2" fill="{EMPTY}"/>'
+             f'<rect x="{LEFT}" y="{n(foot - 2)}" width="0" height="4" rx="2" fill="{CYAN}">'
+             f'<animate attributeName="width" calcMode="discrete" {timing} values="{widths};0" '
+             f'keyTimes="{times};{REGROW[1]}"/></rect>')
+
+    # legend
+    swatches = right - 36 - (4 * PITCH + CELL)
+    b.append(text(swatches - 8, foot + 4, "Less", 11, MUTED, anchor="end"))
+    for i, color in enumerate([EMPTY, *LEVELS.values()]):
+        b.append(square(swatches + i * PITCH, foot - half, color))
+    b.append(text(right, foot + 4, "More", 11, MUTED, anchor="end"))
+
+    return svg(W, round(foot + 28), "The neural snake",
+               f"A snake made of connected neurons crosses a front view of {total:,} GitHub contributions "
+               "row by row, clearing each day it passes.", "".join(b))
 
 
 def main():
