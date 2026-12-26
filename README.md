@@ -1,6 +1,6 @@
 <div align="center">
 
-<picture><img src="https://raw.githubusercontent.com/Partha81-star/Partha81-star/main/assets/virtual-worlds.svg" width="100%" alt="Parth Bhad — building intelligent virtual worlds" /></picture>
+<img src="assets/hero.svg" width="100%" alt="Parth Omprakash Bhad, AI/ML engineer and computer vision builder. A rotating 3D hand skeleton tracks 21 landmarks." />
 
 <p>
   <a href="https://parthbhad.vercel.app/"><img src="https://img.shields.io/badge/Portfolio-parthbhad.vercel.app-050816?style=for-the-badge&logo=vercel&logoColor=white" alt="Portfolio" /></a>
@@ -9,19 +9,56 @@
   <a href="mailto:parthbhad2@gmail.com"><img src="https://img.shields.io/badge/Email-EA4335?style=for-the-badge&logo=gmail&logoColor=white" alt="Email" /></a>
 </p>
 
-<img src="https://readme-typing-svg.demolab.com/?font=Fira+Code&weight=600&size=20&pause=900&color=00F0FF&center=true&vcenter=true&width=750&lines=AI%2FML+Engineer+%7C+Computer+Vision+Builder;Cybersecurity+%26+CCNA+Practitioner;Turning+human+signals+into+interactive+systems;Designing+the+next+layer+of+intelligent+experiences" alt="Animated introduction" />
-
-<br />
 <img src="https://komarev.com/ghpvc/?username=partha81-star&label=PROFILE%20VISITS&color=00F0FF&style=flat-square" alt="Profile visits" />
 
 </div>
 
-<!-- Keep this contribution animation: it is part of the profile identity. -->
+<!-- Keep this contribution animation: it is part of the profile identity.
+     It is redrawn daily by .github/workflows/snake.yml -->
 <div align="center">
-  <img src="https://raw.githubusercontent.com/Partha81-star/Partha81-star/output/github-contribution-grid-snake.svg" alt="Animated contribution snake" width="100%" />
+  <img src="https://raw.githubusercontent.com/Partha81-star/Partha81-star/output/neural-snake.svg" width="100%" alt="A neural-network snake eating a 3D chart of my GitHub contributions" />
 </div>
 
-## ✦ The short version
+<div align="center">
+  <img src="assets/about.svg" width="100%" alt="The short version: I explore where AI, computer vision, cybersecurity, networking and IoT meet. What I am shipping and what I am growing into." />
+</div>
+
+## Projects with a point of view
+
+<div align="center">
+  <a href="https://github.com/Partha81-star/Snake_hand_gestures"><img src="assets/project-snake.svg" width="49%" alt="Snake Hand Gestures: real-time hand tracking turns gestures into a non-contact game controller. Open the repository." /></a>
+  <a href="https://github.com/Partha81-star/Hill_climb_hand_gesture"><img src="assets/project-hillclimb.svg" width="49%" alt="Hill Climb Hand Gesture: finger-position tracking translated into virtual keypresses. Open the repository." /></a>
+  <a href="https://github.com/Partha81-star"><img src="assets/project-solar.svg" width="49%" alt="Automated Solar Panel Cleaner: embedded sprinkler and wiper controls for photovoltaic systems. See the profile projects." /></a>
+  <a href="https://github.com/Partha81-star"><img src="assets/project-security.svg" width="49%" alt="Security and Networking Labs: CCNA-focused network design, subnetting, packet inspection and threat investigation. Browse the work." /></a>
+</div>
+
+<br />
+
+<div align="center">
+  <img src="assets/toolkit.svg" width="100%" alt="Toolkit: Python, C, OpenCV, TensorFlow, PyTorch, Arduino, Android, Linux, Git, GitHub, React, Angular, AWS, Azure, Blender" />
+</div>
+
+## Build signal
+
+<div align="center">
+  <img src="https://streak-stats.demolab.com?user=partha81-star&theme=tokyonight&hide_border=true" alt="GitHub contribution streak" width="60%" />
+</div>
+
+<br />
+
+<div align="center">
+  <img src="assets/footer.svg" width="100%" alt="Let's build something that moves. Open to internships, full-time opportunities and collaborations in AI/ML, computer vision, cybersecurity, HCI and intelligent IoT." />
+  <br /><br />
+  <a href="https://parthbhad.vercel.app/"><img src="https://img.shields.io/badge/Visit_my_portfolio-00F0FF?style=for-the-badge&logo=vercel&logoColor=050816" alt="Visit my portfolio" /></a>
+  <a href="https://drive.google.com/drive/folders/14ZpzQOG2SYSlUIvmh7V3Sa6MrWD0DNIA?usp=drive_link"><img src="https://img.shields.io/badge/View_resume-7C5CFF?style=for-the-badge&logo=googledrive&logoColor=white" alt="View resume" /></a>
+</div>
+
+<br />
+
+<details>
+<summary><b>Read everything as plain text</b></summary>
+
+### The short version
 
 I’m **Parth Omprakash Bhad**, an engineer exploring the space where **AI, computer vision, cybersecurity, networking, and IoT** meet. I like building interfaces that feel almost futuristic: a hand becomes a controller, a sensor becomes a decision, and a messy signal becomes something useful.
 
@@ -39,49 +76,19 @@ I’m **Parth Omprakash Bhad**, an engineer exploring the space where **AI, comp
 - Security-minded product engineering
 - Collaborations that turn prototypes into useful products
 
-## 🚀 Projects with a point of view
+### Projects
 
-### 🐍 Snake Hand Gestures
-Real-time hand tracking turns gestures into a non-contact game controller. A compact demonstration of computer vision, spatial reasoning, and playful HCI.
+- **[Snake Hand Gestures](https://github.com/Partha81-star/Snake_hand_gestures):** real-time hand tracking turns gestures into a non-contact game controller. A compact demonstration of computer vision, spatial reasoning, and playful HCI.
+- **[Hill Climb Hand Gesture](https://github.com/Partha81-star/Hill_climb_hand_gesture):** finger-position tracking translated into virtual keypresses for a responsive driving experience, with perception mapped directly to interaction.
+- **Automated Solar Panel Cleaner:** an embedded automation concept using sprinkler and wiper controls to help photovoltaic systems stay productive with less manual maintenance.
+- **Security & Networking Labs:** CCNA-focused practice, network design, subnetting, packet inspection, and threat-investigation thinking from hands-on learning and internship experience.
 
-<a href="https://github.com/Partha81-star/Snake_hand_gestures">Explore the repository →</a>
+### Toolkit
 
-### 🏎️ Hill Climb Hand Gesture
-Finger-position tracking translated into virtual keypresses for a responsive driving experience — perception mapped directly to interaction.
+Python, C, OpenCV, TensorFlow, PyTorch, Arduino, React, Angular, Android, Linux, AWS, Azure, Blender, Git, GitHub
 
-<a href="https://github.com/Partha81-star/Hill_climb_hand_gesture">Explore the repository →</a>
-
-### ☀️ Automated Solar Panel Cleaner
-An embedded automation concept using sprinkler and wiper controls to help photovoltaic systems stay productive with less manual maintenance.
-
-<a href="https://github.com/Partha81-star">See the profile projects →</a>
-
-### 🛡️ Security & Networking Labs
-CCNA-focused practice, network design, subnetting, packet inspection, and threat-investigation thinking from hands-on learning and internship experience.
-
-<a href="https://github.com/Partha81-star">Browse the work →</a>
-
-## 🧰 My current toolkit
-
-<p>
-<img src="https://skillicons.dev/icons?i=python,c,opencv,tensorflow,pytorch,arduino,react,angular,android,linux,aws,azure,blender,git,github" alt="Python, C, OpenCV, TensorFlow, PyTorch, Arduino, React, Angular, Android, Linux, AWS, Azure, Blender, Git, GitHub" />
-</p>
-
-## 📈 Build signal
-
-<div align="center">
-  <img src="https://streak-stats.demolab.com?user=partha81-star&theme=tokyonight&hide_border=true" alt="GitHub contribution streak" width="49%" />
-  <img src="https://github-readme-activity-graph.vercel.app/graph?username=partha81-star&theme=tokyo-night&hide_border=true" alt="GitHub activity graph" width="49%" />
-</div>
-
-## 🤝 Let’s build something that moves
+### Let’s build something that moves
 
 I’m open to internships, full-time opportunities, and collaborations in **AI/ML, computer vision, cybersecurity, HCI, and intelligent IoT**.
 
-<div align="center">
-  <a href="https://parthbhad.vercel.app/"><img src="https://img.shields.io/badge/Visit_my_portfolio-00F0FF?style=for-the-badge&logo=vercel&logoColor=050816" alt="Visit my portfolio" /></a>
-  <a href="https://drive.google.com/drive/folders/14ZpzQOG2SYSlUIvmh7V3Sa6MrWD0DNIA?usp=drive_link"><img src="https://img.shields.io/badge/View_resume-7C5CFF?style=for-the-badge&logo=googledrive&logoColor=white" alt="View resume" /></a>
-</div>
-
-<br />
-<div align="center"><sub>Designed in the space between a good idea and a working prototype · Parth Bhad</sub></div>
+</details>
